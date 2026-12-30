@@ -1,0 +1,133 @@
+{
+  "protocol": "0.4",
+  "capabilities": [
+    "fields.enum/1",
+    "ui.parameters/1",
+    "ui.settings/1",
+    "jobs.review/1",
+    "events/1",
+    "parameters.read/1",
+    "parameters.write/1",
+    "ui.update/1",
+    "lifecycle/1"
+  ],
+  "hostFields": [
+    {
+      "id": "video.quality.mode",
+      "type": "enum",
+      "values": [
+        "none",
+        "crf",
+        "vbr",
+        "cqp",
+        "cbr",
+        "tpe"
+      ]
+    },
+    {
+      "id": "video.quality.rate",
+      "type": "text"
+    },
+    {
+      "id": "video.quality.value",
+      "type": "text"
+    }
+  ],
+  "fieldTypes": [
+    {
+      "type": "enum",
+      "presentations": [
+        "select",
+        "radio",
+        "cli"
+      ]
+    }
+  ],
+  "providers": [
+    {
+      "id": "ab-av1.sample/1",
+      "intent": "job.review",
+      "requires": "jobs.review/1",
+      "args": {
+        "metric": {
+          "source": "field",
+          "type": "enum",
+          "values": [
+            "vmaf",
+            "xpsnr"
+          ]
+        },
+        "crf": {
+          "source": "host",
+          "field": "video.quality.value",
+          "type": "decimal"
+        }
+      }
+    }
+  ],
+  "targets": [
+    {
+      "id": "params.video.quality.value",
+      "label": "质量值",
+      "scope": "quality",
+      "positions": [
+        "right",
+        "left",
+        "below",
+        "above"
+      ],
+      "presentation": "select"
+    },
+    {
+      "id": "params.video.quality.rate",
+      "label": "质量参数名",
+      "scope": "quality",
+      "positions": [
+        "left",
+        "right"
+      ],
+      "presentation": "select"
+    },
+    {
+      "id": "params.video.quality.mode",
+      "label": "控制方式",
+      "scope": "quality",
+      "positions": [
+        "right",
+        "left"
+      ],
+      "presentation": "select"
+    },
+    {
+      "id": "params.decoder.threads",
+      "label": "CPU 解码线程数",
+      "scope": "decoder",
+      "positions": [
+        "right",
+        "left",
+        "below",
+        "above"
+      ],
+      "presentation": "select"
+    },
+    {
+      "id": "params.trim.range",
+      "label": "入点与出点",
+      "scope": "trim",
+      "positions": [
+        "above",
+        "below"
+      ],
+      "presentation": "select"
+    },
+    {
+      "id": "settings.plugin",
+      "label": "插件设置",
+      "scope": "settings",
+      "positions": [
+        "body"
+      ],
+      "presentation": "radio"
+    }
+  ]
+}

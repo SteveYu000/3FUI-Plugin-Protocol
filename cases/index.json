@@ -1,0 +1,50 @@
+{
+  "01-minimal": {
+    "profile": "minimal",
+    "summary": "只用点击快照预览。",
+    "roles": "HPHPHPH",
+    "frames": 7
+  },
+  "02-live": {
+    "profile": "live",
+    "summary": "订阅变化，反向核对，再返回预览。",
+    "roles": "HPHPHPHPPHPPHPH",
+    "frames": 15
+  },
+  "03-write": {
+    "profile": "write",
+    "summary": "写成功后先返回原快照，再次点击读到新值。",
+    "roles": "HPHPHPHPPHPHPPHPPHPPHPH",
+    "frames": 23
+  },
+  "04-changed": {
+    "profile": "live",
+    "summary": "核对时用户已改成 27。旧请求失败，新点击恢复。",
+    "roles": "HPHPHPHPPHPPHPHPPHPPHPH",
+    "frames": 23
+  },
+  "05-refused": {
+    "profile": "write",
+    "summary": "读取后版本过期，写入被拒绝，插件没有重试。",
+    "roles": "HPHPHPHPPHPHPPHPH",
+    "frames": 17
+  },
+  "06-same-value": {
+    "profile": "write",
+    "summary": "连续两次写同值，第二次版本不变。",
+    "roles": "HPHPHPHPPHPHPPHPPHPHPPHPH",
+    "frames": 25
+  },
+  "07-stop-read": {
+    "profile": "live",
+    "summary": "防御测试。读取未返回时停止，先结束原动作，再确认停止。忽略迟到的读取结果。",
+    "roles": "HPHPHPHPPHPPHH",
+    "frames": 14
+  },
+  "08-stop-write": {
+    "profile": "write",
+    "summary": "防御测试。写入未确认时停止，明确结果未知，忽略迟到的确认，不重试。",
+    "roles": "HPHPHPHPPHPHPPHH",
+    "frames": 16
+  }
+}

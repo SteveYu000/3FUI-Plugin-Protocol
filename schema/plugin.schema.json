@@ -1,0 +1,916 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "3FUI 0.4 R3 · 插件通道消息",
+  "description": "每个请求/通知按 method 定位。成功回包须按原请求 ID 对应的方法查 x-methods.result。失败回包统一使用 failure。额外数值和长度约束，以及会话状态由 tools/check.py 检查。",
+  "x-methods": {
+    "initialize": {
+      "from": "host",
+      "request": "initializeRequest",
+      "result": "initializeResult"
+    },
+    "events/subscribe": {
+      "from": "plugin",
+      "request": "subscribeRequest",
+      "result": "subscribeResult"
+    },
+    "events/unsubscribe": {
+      "from": "plugin",
+      "request": "unsubscribeRequest",
+      "result": "unsubscribeResult"
+    },
+    "parameters.changed": {
+      "from": "host",
+      "notification": "changed"
+    },
+    "action/invoke": {
+      "from": "host",
+      "request": "invokeRequest",
+      "result": "invokeResult"
+    },
+    "parameters/get": {
+      "from": "plugin",
+      "request": "getRequest",
+      "result": "getResult"
+    },
+    "parameters/set": {
+      "from": "plugin",
+      "request": "setRequest",
+      "result": "setResult"
+    },
+    "ui/update": {
+      "from": "plugin",
+      "request": "uiRequest",
+      "result": "uiResult",
+      "notification": "uiNotification"
+    },
+    "shutdown": {
+      "from": "host",
+      "request": "shutdownRequest",
+      "result": "shutdownResult"
+    },
+    "exit": {
+      "from": "host",
+      "notification": "exit"
+    }
+  },
+  "anyOf": [
+    {
+      "$ref": "#/$defs/initializeRequest"
+    },
+    {
+      "$ref": "#/$defs/subscribeRequest"
+    },
+    {
+      "$ref": "#/$defs/unsubscribeRequest"
+    },
+    {
+      "$ref": "#/$defs/invokeRequest"
+    },
+    {
+      "$ref": "#/$defs/getRequest"
+    },
+    {
+      "$ref": "#/$defs/setRequest"
+    },
+    {
+      "$ref": "#/$defs/uiRequest"
+    },
+    {
+      "$ref": "#/$defs/shutdownRequest"
+    },
+    {
+      "$ref": "#/$defs/changed"
+    },
+    {
+      "$ref": "#/$defs/uiNotification"
+    },
+    {
+      "$ref": "#/$defs/exit"
+    },
+    {
+      "$ref": "#/$defs/initializeResult"
+    },
+    {
+      "$ref": "#/$defs/subscribeResult"
+    },
+    {
+      "$ref": "#/$defs/invokeResult"
+    },
+    {
+      "$ref": "#/$defs/getResult"
+    },
+    {
+      "$ref": "#/$defs/setResult"
+    },
+    {
+      "$ref": "#/$defs/uiResult"
+    },
+    {
+      "$ref": "#/$defs/shutdownResult"
+    },
+    {
+      "$ref": "#/$defs/failure"
+    }
+  ],
+  "$defs": {
+    "rpcId": {
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      ]
+    },
+    "errData": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "integer"
+        },
+        "message": {
+          "type": "string"
+        },
+        "data": {}
+      },
+      "required": ["code", "message"],
+      "additionalProperties": false
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "surface": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "key": {
+      "type": "string",
+      "enum": ["video.quality.mode", "video.quality.rate", "video.quality.value"]
+    },
+    "decimal": {
+      "type": "string",
+      "pattern": "^[0-9]{1,5}(\\.[0-9]{1,6})?$",
+      "not": {
+        "pattern": "[^0-9.]"
+      },
+      "description": "ASCII 十进制文本。允许前导零。set 的数值范围为 0 到 63，另由校验工具检查。"
+    },
+    "grants": {
+      "type": "object",
+      "properties": {
+        "readFields": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["video.quality.mode", "video.quality.rate", "video.quality.value"]
+          },
+          "uniqueItems": true,
+          "minItems": 0
+        },
+        "reviewJobs": {
+          "type": "array",
+          "items": {
+            "const": "ab-av1.sample/1"
+          },
+          "uniqueItems": true,
+          "minItems": 0
+        },
+        "writeFields": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "const": "video.quality.value"
+          },
+          "default": []
+        },
+        "events": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "const": "parameters.changed"
+          },
+          "default": []
+        },
+        "updateActions": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "default": []
+        }
+      },
+      "required": ["readFields", "reviewJobs"],
+      "additionalProperties": false
+    },
+    "fields": {
+      "type": "object",
+      "properties": {
+        "video.quality.mode": {
+          "type": "string",
+          "maxLength": 256
+        },
+        "video.quality.rate": {
+          "type": "string",
+          "maxLength": 256
+        },
+        "video.quality.value": {
+          "type": "string",
+          "maxLength": 256
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "metric": {
+      "type": "string",
+      "enum": ["vmaf", "xpsnr"]
+    },
+    "intent": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "job.review"
+        },
+        "provider": {
+          "const": "ab-av1.sample/1"
+        },
+        "snapshotId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "args": {
+          "type": "object",
+          "properties": {
+            "metric": {
+              "$ref": "#/$defs/metric"
+            },
+            "crf": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 99999.999999
+            }
+          },
+          "required": ["metric", "crf"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["kind", "provider", "snapshotId", "args"],
+      "additionalProperties": false
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9._-]{0,79}$"
+    },
+    "events": {
+      "type": "object",
+      "properties": {
+        "events": {
+          "type": "array",
+          "items": {
+            "const": "parameters.changed"
+          },
+          "uniqueItems": true,
+          "minItems": 1
+        }
+      },
+      "required": ["events"],
+      "additionalProperties": false
+    },
+    "actionFields": {
+      "type": "object",
+      "properties": {
+        "video.quality.mode": {
+          "const": "crf"
+        },
+        "video.quality.rate": {
+          "const": "crf"
+        },
+        "video.quality.value": {
+          "$ref": "#/$defs/decimal"
+        }
+      },
+      "required": ["video.quality.mode", "video.quality.rate", "video.quality.value"],
+      "additionalProperties": false
+    },
+    "initializeRequest": {
+      "type": "object",
+      "properties": {
+        "jsonrpc": {
+          "const": "2.0"
+        },
+        "method": {
+          "const": "initialize"
+        },
+        "params": {
+          "type": "object",
+          "properties": {
+            "protocol": {
+              "const": "0.4"
+            },
+            "pluginId": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]*(\\.[a-z0-9][a-z0-9_-]*)*$",
+              "maxLength": 80
+            },
+            "sessionId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "generation": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "capabilities": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true,
+              "minItems": 0
+            },
+            "grants": {
+              "$ref": "#/$defs/grants"
+            }
+          },
+          "required": ["protocol", "pluginId", "sessionId", "generation", "capabilities", "grants"],
+          "additionalProperties": false
+        },
+        "id": {
+          "$ref": "#/$defs/rpcId"
+        }
+      },
+      "required": ["jsonrpc", "method", "params", "id"],
+      "additionalProperties": false
+    },
+    "initializeResult": {
+      "type": "object",
+      "properties": {
+        "jsonrpc": {
+          "const": "2.0"
+        },
+        "id": {
+          "$ref": "#/$defs/rpcId"
+        },
+        "result": {
+          "type": "object",
+          "properties": {
+            "protocol": {
+              "const": "0.4"
+            },
+            "actions": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/id"
+              },
+              "uniqueItems": true,
+              "minItems": 0
+            },
+            "implementation": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 48
+                },
+                "pid": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "required": ["name"],
+              "additionalProperties": true
+            }
+          },
+          "required": ["protocol", "actions"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["jsonrpc", "id", "result"],
+      "additionalProperties": false
+    },
+    "subscribeRequest": {
+      "type": "object",
+      "properties": {
+        "jsonrpc": {
+          "const": "2.0"
+        },
+        "method": {
+          "const": "events/subscribe"
+        },
+        "params": {
+          "$ref": "#/$defs/events"
+        },
+        "id": {
+          "$ref": "#/$defs/rpcId"
+        }
+      },
+      "required": ["jsonrpc", "method", "params", "id"],
+      "additionalProperties": false
+    },
+    "subscribeResult": {
+      "type": "object",
+      "properties": {
+        "jsonrpc": {
+          "const": "2.0"
+        },
+        "id": {
+          "$ref": "#/$defs/rpcId"
+        },
+        "result": {
+          "$ref": "#/$defs/events"
+        }
+      },
+      "required": ["jsonrpc", "id", "result"],
+      "additionalProperties": false
+    },
+    "unsubscribeRequest": {
+      "type": "object",
+      "properties": {
+        "jsonrpc": {
+          "const": "2.0"
+        },
+        "method": {
+          "const": "events/unsubscribe"
+        },
+        "params": {
+          "$ref": "#/$defs/events"
+        },
+        "id": {
+          "$ref": "#/$defs/rpcId"
+        }
+      },
+      "required": ["jsonrpc", "method", "params", "id"],
+      "additionalProperties": false
+    },
+    "unsubscribeResult": {
+      "type": "object",
+      "properties": {
+        "jsonrpc": {
+          "const": "2.0"
+        },
+        "id": {
+          "$ref": "#/$defs/rpcId"
+        },
+        "result": {
+          "$ref": "#/$defs/events"
+        }
+      },
+      "required": ["jsonrpc", "id", "result"],
+      "additionalProperties": false
+    },
+    "changed": {
+      "type": "object",
+      "properties": {
+        "jsonrpc": {
+          "const": "2.0"
+        },
+        "method": {
+          "const": "parameters.changed"
+        },
+        "params": {
+          "type": "object",
+          "properties": {
+            "surfaceId": {
+              "$ref": "#/$defs/surface"
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "fields": {
+              "$ref": "#/$defs/fields"
+            }
+          },
+          "required": ["surfaceId", "revision", "fields"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["jsonrpc", "method", "params"],
+      "additionalProperties": false
+    },
+    "invokeRequest": {
+      "type": "object",
+      "properties": {
+        "jsonrpc": {
+          "const": "2.0"
+        },
+        "method": {
+          "const": "action/invoke"
+        },
+        "params": {
+          "type": "object",
+          "properties": {
+            "surfaceId": {
+              "$ref": "#/$defs/surface"
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "action": {
+              "$ref": "#/$defs/id"
+            },
+            "invocationId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "snapshotId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "fields": {
+              "$ref": "#/$defs/actionFields"
+            },
+            "values": {
+              "type": "object",
+              "properties": {
+                "metric": {
+                  "$ref": "#/$defs/metric"
+                }
+              },
+              "required": ["metric"],
+              "additionalProperties": false
+            }
+          },
+          "required": ["surfaceId", "revision", "action", "invocationId", "snapshotId", "fields", "values"],
+          "additionalProperties": false
+        },
+        "id": {
+          "$ref": "#/$defs/rpcId"
+        }
+      },
+      "required": ["jsonrpc", "method", "params", "id"],
+      "additionalProperties": false
+    },
+    "invokeResult": {
+      "type": "object",
+      "properties": {
+        "jsonrpc": {
+          "const": "2.0"
+        },
+        "id": {
+          "$ref": "#/$defs/rpcId"
+        },
+        "result": {
+          "type": "object",
+          "properties": {
+            "intent": {
+              "$ref": "#/$defs/intent"
+            }
+          },
+          "required": ["intent"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["jsonrpc", "id", "result"],
+      "additionalProperties": false
+    },
+    "getRequest": {
+      "type": "object",
+      "properties": {
+        "jsonrpc": {
+          "const": "2.0"
+        },
+        "method": {
+          "const": "parameters/get"
+        },
+        "params": {
+          "type": "object",
+          "properties": {
+            "surfaceId": {
+              "$ref": "#/$defs/surface"
+            },
+            "fields": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/key"
+              },
+              "uniqueItems": true,
+              "minItems": 1
+            }
+          },
+          "required": ["surfaceId", "fields"],
+          "additionalProperties": false
+        },
+        "id": {
+          "$ref": "#/$defs/rpcId"
+        }
+      },
+      "required": ["jsonrpc", "method", "params", "id"],
+      "additionalProperties": false
+    },
+    "getResult": {
+      "type": "object",
+      "properties": {
+        "jsonrpc": {
+          "const": "2.0"
+        },
+        "id": {
+          "$ref": "#/$defs/rpcId"
+        },
+        "result": {
+          "type": "object",
+          "properties": {
+            "revision": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "fields": {
+              "$ref": "#/$defs/fields"
+            }
+          },
+          "required": ["revision", "fields"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["jsonrpc", "id", "result"],
+      "additionalProperties": false
+    },
+    "setRequest": {
+      "type": "object",
+      "properties": {
+        "jsonrpc": {
+          "const": "2.0"
+        },
+        "method": {
+          "const": "parameters/set"
+        },
+        "params": {
+          "type": "object",
+          "properties": {
+            "surfaceId": {
+              "$ref": "#/$defs/surface"
+            },
+            "expectedRevision": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "values": {
+              "type": "object",
+              "properties": {
+                "video.quality.value": {
+                  "$ref": "#/$defs/decimal"
+                }
+              },
+              "required": ["video.quality.value"],
+              "additionalProperties": false
+            }
+          },
+          "required": ["surfaceId", "expectedRevision", "values"],
+          "additionalProperties": false
+        },
+        "id": {
+          "$ref": "#/$defs/rpcId"
+        }
+      },
+      "required": ["jsonrpc", "method", "params", "id"],
+      "additionalProperties": false,
+      "description": "0.4 按实例授权。此版本没有可强制验证的动作凭据，不能借 needs 限制写入来源。"
+    },
+    "setResult": {
+      "type": "object",
+      "properties": {
+        "jsonrpc": {
+          "const": "2.0"
+        },
+        "id": {
+          "$ref": "#/$defs/rpcId"
+        },
+        "result": {
+          "type": "object",
+          "properties": {
+            "revision": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": ["revision"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["jsonrpc", "id", "result"],
+      "additionalProperties": false,
+      "description": "0.4 只确认 revision。具体显示文本以宿主的快照或回读为准。"
+    },
+    "uiRequest": {
+      "type": "object",
+      "properties": {
+        "jsonrpc": {
+          "const": "2.0"
+        },
+        "method": {
+          "const": "ui/update"
+        },
+        "params": {
+          "type": "object",
+          "properties": {
+            "surfaceId": {
+              "$ref": "#/$defs/surface"
+            },
+            "id": {
+              "$ref": "#/$defs/id"
+            },
+            "expectedRevision": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "properties": {
+              "type": "object",
+              "properties": {
+                "enabled": {
+                  "type": "boolean"
+                },
+                "text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 32,
+                  "pattern": "^[^\\r\\n\\u0000]+$"
+                }
+              },
+              "required": [],
+              "additionalProperties": false,
+              "minProperties": 1
+            }
+          },
+          "required": ["surfaceId", "id", "properties"],
+          "additionalProperties": false
+        },
+        "id": {
+          "$ref": "#/$defs/rpcId"
+        }
+      },
+      "required": ["jsonrpc", "method", "params", "id"],
+      "additionalProperties": false
+    },
+    "uiResult": {
+      "type": "object",
+      "properties": {
+        "jsonrpc": {
+          "const": "2.0"
+        },
+        "id": {
+          "$ref": "#/$defs/rpcId"
+        },
+        "result": {
+          "type": "object",
+          "properties": {
+            "accepted": {
+              "const": true
+            }
+          },
+          "required": ["accepted"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["jsonrpc", "id", "result"],
+      "additionalProperties": false
+    },
+    "uiNotification": {
+      "type": "object",
+      "properties": {
+        "jsonrpc": {
+          "const": "2.0"
+        },
+        "method": {
+          "const": "ui/update"
+        },
+        "params": {
+          "type": "object",
+          "properties": {
+            "surfaceId": {
+              "$ref": "#/$defs/surface"
+            },
+            "id": {
+              "$ref": "#/$defs/id"
+            },
+            "expectedRevision": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "properties": {
+              "type": "object",
+              "properties": {
+                "enabled": {
+                  "type": "boolean"
+                },
+                "text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 32,
+                  "pattern": "^[^\\r\\n\\u0000]+$"
+                }
+              },
+              "required": [],
+              "additionalProperties": false,
+              "minProperties": 1
+            }
+          },
+          "required": ["surfaceId", "id", "properties"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["jsonrpc", "method", "params"],
+      "additionalProperties": false
+    },
+    "shutdownRequest": {
+      "type": "object",
+      "properties": {
+        "jsonrpc": {
+          "const": "2.0"
+        },
+        "method": {
+          "const": "shutdown"
+        },
+        "params": {
+          "type": "object",
+          "properties": {
+            "reason": {
+              "type": "string",
+              "minLength": 1
+            },
+            "graceMs": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "required": ["reason", "graceMs"],
+          "additionalProperties": false
+        },
+        "id": {
+          "$ref": "#/$defs/rpcId"
+        }
+      },
+      "required": ["jsonrpc", "method", "params", "id"],
+      "additionalProperties": false
+    },
+    "shutdownResult": {
+      "type": "object",
+      "properties": {
+        "jsonrpc": {
+          "const": "2.0"
+        },
+        "id": {
+          "$ref": "#/$defs/rpcId"
+        },
+        "result": {
+          "type": "null"
+        }
+      },
+      "required": ["jsonrpc", "id", "result"],
+      "additionalProperties": false
+    },
+    "exit": {
+      "type": "object",
+      "properties": {
+        "jsonrpc": {
+          "const": "2.0"
+        },
+        "method": {
+          "const": "exit"
+        },
+        "params": {
+          "type": "object",
+          "properties": {},
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      "required": ["jsonrpc", "method"],
+      "additionalProperties": false
+    },
+    "failure": {
+      "type": "object",
+      "properties": {
+        "jsonrpc": {
+          "const": "2.0"
+        },
+        "id": {
+          "$ref": "#/$defs/rpcId"
+        },
+        "error": {
+          "$ref": "#/$defs/errData"
+        }
+      },
+      "required": ["jsonrpc", "id", "error"],
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{"jsonrpc":"2.0","id":"h1","method":"initialize","params":{"protocol":"0.4","pluginId":"dev.example.quality.rust.live","sessionId":"dev.example.quality.rust.live/1/4200","generation":1,"capabilities":["fields.enum/1","ui.parameters/1","ui.settings/1","jobs.review/1","events/1","parameters.read/1","parameters.write/1","ui.update/1","lifecycle/1"],"grants":{"readFields":["video.quality.mode","video.quality.rate","video.quality.value"],"reviewJobs":["ab-av1.sample/1"],"events":["parameters.changed"],"updateActions":["openSample"]}}}
+{"jsonrpc":"2.0","id":"sub","method":"events/subscribe","params":{"events":["parameters.changed"]}}
+{"jsonrpc":"2.0","id":"sub","result":{"events":["parameters.changed"]}}
+{"jsonrpc":"2.0","id":"h1","result":{"protocol":"0.4","actions":["openSample"],"implementation":{"name":"Rust","pid":4200}}}
+{"jsonrpc":"2.0","method":"parameters.changed","params":{"surfaceId":"A","revision":1,"fields":{"video.quality.mode":"crf","video.quality.rate":"crf","video.quality.value":"28"}}}
+{"jsonrpc":"2.0","method":"ui/update","params":{"surfaceId":"A","id":"openSample","properties":{"text":"样本编码 · 28","enabled":true},"expectedRevision":1}}
+{"jsonrpc":"2.0","id":"h2","method":"action/invoke","params":{"action":"openSample","surfaceId":"A","revision":1,"invocationId":"a-dev.example.quality.rust.live:1:1","snapshotId":"s-dev.example.quality.rust.live:1:1","fields":{"video.quality.mode":"crf","video.quality.rate":"crf","video.quality.value":"28"},"values":{"metric":"xpsnr"}}}
+{"jsonrpc":"2.0","method":"ui/update","params":{"surfaceId":"A","id":"openSample","properties":{"text":"读取参数…","enabled":false}}}
+{"jsonrpc":"2.0","id":"read-1","method":"parameters/get","params":{"surfaceId":"A","fields":["video.quality.value"]}}
+{"jsonrpc":"2.0","id":"read-1","result":{"revision":1,"fields":{"video.quality.value":"28"}}}
+{"jsonrpc":"2.0","method":"ui/update","params":{"surfaceId":"A","id":"openSample","properties":{"text":"样本编码 (1)","enabled":true}}}
+{"jsonrpc":"2.0","id":"h2","result":{"intent":{"kind":"job.review","provider":"ab-av1.sample/1","args":{"metric":"xpsnr","crf":28},"snapshotId":"s-dev.example.quality.rust.live:1:1"}}}
+{"jsonrpc":"2.0","id":"h3","method":"shutdown","params":{"reason":"host-exit","graceMs":4000}}
+{"jsonrpc":"2.0","id":"h3","result":null}
+{"jsonrpc":"2.0","method":"exit","params":{}}

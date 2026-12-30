@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Demo</RootNamespace>
+    <AssemblyName>sample</AssemblyName>
+    <OutputType>Exe</OutputType>
+    <OptionStrict>On</OptionStrict>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <DebugType>none</DebugType>
+    <PublishSingleFile Condition="'$(OutputType)' == 'Exe'">true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract Condition="'$(OutputType)' == 'Exe'">true</IncludeNativeLibrariesForSelfExtract>
+  </PropertyGroup>
+</Project>

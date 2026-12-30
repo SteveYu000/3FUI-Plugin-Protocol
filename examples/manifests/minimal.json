@@ -1,0 +1,107 @@
+{
+  "id": "dev.example.quality.rust.minimal",
+  "name": "Rust · 快照预览",
+  "version": "1.0.0",
+  "protocols": [
+    "0.4"
+  ],
+  "entry": {
+    "type": "process",
+    "transport": "stdio",
+    "programs": {
+      "win-x64": "win-x64/sample.exe",
+      "linux-x64": "linux-x64/sample"
+    }
+  },
+  "requires": [
+    "fields.enum/1",
+    "jobs.review/1",
+    "ui.parameters/1"
+  ],
+  "permissions": {
+    "readFields": [
+      "video.quality.mode",
+      "video.quality.rate",
+      "video.quality.value"
+    ],
+    "reviewJobs": [
+      "ab-av1.sample/1"
+    ]
+  },
+  "activation": {
+    "mode": "oneshot",
+    "onActions": [
+      "openSample"
+    ]
+  },
+  "isolation": {
+    "mode": "auto"
+  },
+  "fields": [
+    {
+      "id": "criterion",
+      "type": "enum",
+      "label": "评测指标",
+      "default": "vmaf",
+      "choices": [
+        {
+          "id": "vmaf",
+          "label": "VMAF"
+        },
+        {
+          "id": "xpsnr",
+          "label": "XPSNR"
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "id": "openSample",
+      "label": "样本编码",
+      "needs": [
+        "jobs.review/1"
+      ],
+      "provider": "ab-av1.sample/1",
+      "inputs": {
+        "metric": {
+          "field": "criterion"
+        },
+        "crf": {
+          "host": "video.quality.value"
+        }
+      }
+    }
+  ],
+  "placements": [
+    {
+      "id": "qualityTools",
+      "target": "params.video.quality.value",
+      "position": "right",
+      "fallback": [
+        "below"
+      ],
+      "order": 100,
+      "visibleWhen": {
+        "all": [
+          {
+            "field": "video.quality.mode",
+            "eq": "crf"
+          },
+          {
+            "field": "video.quality.rate",
+            "eq": "crf"
+          }
+        ]
+      },
+      "content": [
+        {
+          "field": "criterion"
+        },
+        {
+          "action": "openSample"
+        }
+      ]
+    }
+  ]
+}

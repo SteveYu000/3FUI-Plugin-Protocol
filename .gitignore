@@ -1,0 +1,12 @@
+# Local output and packages
+/out/
+/.local/
+*.3fuipkg
+
+# Example builds and Python environments
+/examples/rust/target/
+/examples/vbnet/bin/
+/examples/vbnet/obj/
+__pycache__/
+*.py[cod]
+.venv/

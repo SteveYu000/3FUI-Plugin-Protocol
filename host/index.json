@@ -1,0 +1,7 @@
+{
+  "01-desktop-write": {
+    "summary": "桌面到服务的完整回填。PID 与安装摘要为示意值。D 为桌面发出，S 为服务发出。",
+    "roles": "DSDSSDDSSSDSDDSSDSSDSSDSDDSSD",
+    "frames": 29
+  }
+}

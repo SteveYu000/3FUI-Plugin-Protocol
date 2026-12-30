@@ -1,0 +1,656 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "3FUI 0.4 R3 · 插件清单",
+  "description": "本版覆盖 0.4 样本预览服务。结构、提供者必需输入与可静态检查的授权在此定义。跨引用、系统路径、目标可用性请再运行 tools/check.py。",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]*(\\.[a-z0-9][a-z0-9_-]*)*$",
+      "maxLength": 80,
+      "allOf": [
+        {
+          "$ref": "#/$defs/portablePath"
+        }
+      ]
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+([-+][A-Za-z0-9.-]*[A-Za-z0-9-])?$",
+      "maxLength": 64,
+      "description": "0.4 试验接受三段数字和单个可选的 - 或 + 后缀。",
+      "allOf": [
+        {
+          "$ref": "#/$defs/portablePath"
+        }
+      ]
+    },
+    "protocols": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1,
+      "uniqueItems": true,
+      "contains": {
+        "const": "0.4"
+      }
+    },
+    "entry": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "transport", "programs"],
+          "properties": {
+            "type": {
+              "const": "process"
+            },
+            "transport": {
+              "const": "stdio"
+            },
+            "programs": {
+              "type": "object",
+              "minProperties": 1,
+              "propertyNames": {
+                "pattern": "^[a-z][a-z0-9]*-(x86|x64|arm|arm64|riscv64)$"
+              },
+              "additionalProperties": {
+                "$ref": "#/$defs/portablePath"
+              },
+              "patternProperties": {
+                "^win-": {
+                  "allOf": [
+                    {
+                      "$ref": "#/$defs/portablePath"
+                    },
+                    {
+                      "pattern": "\\.[eE][xX][eE]$"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["type", "transport", "runtime", "module", "class"],
+          "properties": {
+            "type": {
+              "const": "managed"
+            },
+            "transport": {
+              "const": "stdio"
+            },
+            "runtime": {
+              "enum": ["dotnet", "jvm"]
+            },
+            "module": {
+              "$ref": "#/$defs/portablePath"
+            },
+            "class": {
+              "type": "string",
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)*$"
+            }
+          },
+          "additionalProperties": false,
+          "oneOf": [
+            {
+              "properties": {
+                "runtime": {
+                  "const": "dotnet"
+                },
+                "module": {
+                  "pattern": "\\.dll$"
+                }
+              }
+            },
+            {
+              "properties": {
+                "runtime": {
+                  "const": "jvm"
+                },
+                "module": {
+                  "pattern": "\\.jar$"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "requires": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "fields.enum/1",
+          "ui.parameters/1",
+          "ui.settings/1",
+          "jobs.review/1",
+          "events/1",
+          "parameters.read/1",
+          "parameters.write/1",
+          "ui.update/1",
+          "lifecycle/1"
+        ]
+      },
+      "uniqueItems": true,
+      "minItems": 0
+    },
+    "permissions": {
+      "type": "object",
+      "properties": {
+        "readFields": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["video.quality.mode", "video.quality.rate", "video.quality.value"]
+          },
+          "uniqueItems": true,
+          "minItems": 0
+        },
+        "reviewJobs": {
+          "type": "array",
+          "items": {
+            "const": "ab-av1.sample/1"
+          },
+          "uniqueItems": true,
+          "minItems": 0
+        },
+        "writeFields": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "const": "video.quality.value"
+          },
+          "default": []
+        },
+        "events": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "const": "parameters.changed"
+          },
+          "default": []
+        },
+        "updateActions": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "default": []
+        }
+      },
+      "required": ["readFields", "reviewJobs"],
+      "additionalProperties": false
+    },
+    "fields": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/field"
+      },
+      "minItems": 0
+    },
+    "actions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/action"
+      },
+      "minItems": 0
+    },
+    "placements": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/placement"
+      },
+      "minItems": 0,
+      "maxItems": 32
+    },
+    "activation": {
+      "type": "object",
+      "required": ["mode"],
+      "properties": {
+        "mode": {
+          "enum": ["oneshot", "lazy", "persistent"],
+          "default": "lazy"
+        },
+        "onActions": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "description": "仅在没有实例、允许启动且由点击触发冷启动时生效。不会限制在线调用或授予写权限。"
+        },
+        "onEvents": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "const": "parameters.changed"
+          }
+        },
+        "idleTimeoutMs": {
+          "type": "integer",
+          "minimum": 250,
+          "maximum": 86400000,
+          "default": 300000
+        }
+      },
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "mode": {
+                "enum": ["oneshot", "persistent"]
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": ["idleTimeoutMs"]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "mode": {
+                "const": "oneshot"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "onEvents": {
+                "maxItems": 0
+              }
+            }
+          }
+        }
+      ]
+    },
+    "isolation": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["mode"],
+          "properties": {
+            "mode": {
+              "enum": ["auto", "dedicated", "shared"]
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["mode", "group"],
+          "properties": {
+            "mode": {
+              "const": "grouped"
+            },
+            "group": {
+              "$ref": "#/$defs/id"
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    }
+  },
+  "required": ["id", "name", "version", "protocols", "entry", "requires", "permissions", "fields", "actions", "placements"],
+  "additionalProperties": false,
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9._-]{0,79}$"
+    },
+    "option": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        }
+      },
+      "required": ["id", "label"],
+      "additionalProperties": false
+    },
+    "field": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "const": "enum"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "default": {
+          "$ref": "#/$defs/id"
+        },
+        "choices": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/option"
+          },
+          "minItems": 1,
+          "maxItems": 24
+        }
+      },
+      "required": ["id", "type", "label", "default", "choices"],
+      "additionalProperties": false
+    },
+    "action": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "needs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "fields.enum/1",
+              "ui.parameters/1",
+              "ui.settings/1",
+              "jobs.review/1",
+              "events/1",
+              "parameters.read/1",
+              "parameters.write/1",
+              "ui.update/1",
+              "lifecycle/1"
+            ]
+          },
+          "uniqueItems": true,
+          "minItems": 1,
+          "contains": {
+            "const": "jobs.review/1"
+          }
+        },
+        "provider": {
+          "const": "ab-av1.sample/1"
+        },
+        "inputs": {
+          "type": "object",
+          "properties": {
+            "metric": {
+              "type": "object",
+              "properties": {
+                "field": {
+                  "$ref": "#/$defs/id"
+                }
+              },
+              "required": ["field"],
+              "additionalProperties": false
+            },
+            "crf": {
+              "type": "object",
+              "properties": {
+                "host": {
+                  "const": "video.quality.value"
+                }
+              },
+              "required": ["host"],
+              "additionalProperties": false
+            }
+          },
+          "required": ["metric", "crf"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["id", "label", "needs", "provider", "inputs"],
+      "additionalProperties": false
+    },
+    "part": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "field": {
+              "$ref": "#/$defs/id"
+            }
+          },
+          "required": ["field"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "action": {
+              "$ref": "#/$defs/id"
+            }
+          },
+          "required": ["action"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "condition": {
+      "type": "object",
+      "properties": {
+        "field": {
+          "type": "string",
+          "enum": ["video.quality.mode", "video.quality.rate", "video.quality.value"]
+        },
+        "eq": {
+          "type": "string"
+        }
+      },
+      "required": ["field", "eq"],
+      "additionalProperties": false
+    },
+    "placement": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "target": {
+          "$ref": "#/$defs/id"
+        },
+        "position": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fallback": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "order": {
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647,
+          "default": 100
+        },
+        "visibleWhen": {
+          "type": "object",
+          "properties": {
+            "all": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/condition"
+              },
+              "minItems": 0,
+              "description": "全部比较相等才显示。空数组视为真。"
+            }
+          },
+          "required": ["all"],
+          "additionalProperties": false
+        },
+        "content": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/part"
+          },
+          "minItems": 1,
+          "maxItems": 4,
+          "uniqueItems": true
+        }
+      },
+      "required": ["id", "target", "position", "content"],
+      "additionalProperties": false
+    },
+    "portablePath": {
+      "type": "string",
+      "description": "以 / 分隔的 ASCII 包内路径。每段首尾不能是点，不能使用 Windows 设备名。",
+      "minLength": 1,
+      "maxLength": 240,
+      "pattern": "^[A-Za-z0-9_+-](?:[A-Za-z0-9_.+-]*[A-Za-z0-9_+-])?(?:/[A-Za-z0-9_+-](?:[A-Za-z0-9_.+-]*[A-Za-z0-9_+-])?)*$",
+      "not": {
+        "pattern": "(?:^|/)(?:[Cc][Oo][Nn]|[Pp][Rr][Nn]|[Aa][Uu][Xx]|[Nn][Uu][Ll]|[Cc][Oo][Mm][0-9]|[Ll][Pp][Tt][0-9])(?:[.]|/|$)|[^A-Za-z0-9_.+/-]"
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "entry": {
+            "properties": {
+              "type": {
+                "const": "process"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "isolation": {
+            "properties": {
+              "mode": {
+                "enum": ["auto", "dedicated"]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "actions": {
+            "minItems": 1
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "permissions": {
+            "properties": {
+              "readFields": {
+                "allOf": [
+                  {
+                    "contains": {
+                      "const": "video.quality.mode"
+                    }
+                  },
+                  {
+                    "contains": {
+                      "const": "video.quality.rate"
+                    }
+                  },
+                  {
+                    "contains": {
+                      "const": "video.quality.value"
+                    }
+                  }
+                ]
+              },
+              "reviewJobs": {
+                "contains": {
+                  "const": "ab-av1.sample/1"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "permissions": {
+            "required": ["writeFields"],
+            "properties": {
+              "writeFields": {
+                "minItems": 1
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "permissions": {
+            "properties": {
+              "readFields": {
+                "contains": {
+                  "const": "video.quality.value"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": ["activation"],
+        "properties": {
+          "activation": {
+            "required": ["onEvents"],
+            "properties": {
+              "onEvents": {
+                "minItems": 1
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "permissions": {
+            "required": ["events"],
+            "properties": {
+              "events": {
+                "contains": {
+                  "const": "parameters.changed"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}
