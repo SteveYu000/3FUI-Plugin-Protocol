@@ -1,0 +1,20 @@
+{"jsonrpc":"2.0","id":"panel-1","method":"initialize","params":{"protocol":"0.4"}}
+{"id":"panel-1","jsonrpc":"2.0","result":{"capabilities":["fields.enum/1","ui.parameters/1","ui.settings/1","jobs.review/1","events/1","parameters.read/1","parameters.write/1","ui.update/1","lifecycle/1"],"packages":[{"manifest":{"id":"dev.example.quality.dotnet.minimal","name":".NET · 快照预览","version":"1.0.0","protocols":["0.4"],"entry":{"type":"managed","transport":"stdio","runtime":"dotnet","module":"sample.dll","class":"Demo.Worker"},"requires":["fields.enum/1","jobs.review/1","ui.parameters/1"],"permissions":{"readFields":["video.quality.mode","video.quality.rate","video.quality.value"],"reviewJobs":["ab-av1.sample/1"]},"activation":{"mode":"oneshot","onActions":["openSample"]},"isolation":{"mode":"dedicated"},"fields":[{"id":"criterion","type":"enum","label":"评测指标","default":"vmaf","choices":[{"id":"vmaf","label":"VMAF"},{"id":"xpsnr","label":"XPSNR"}]}],"actions":[{"id":"openSample","label":"样本编码","needs":["jobs.review/1"],"provider":"ab-av1.sample/1","inputs":{"crf":{"host":"video.quality.value"},"metric":{"field":"criterion"}}}],"placements":[{"id":"qualityTools","target":"params.video.quality.value","position":"right","fallback":["below"],"order":100,"content":[{"field":"criterion"},{"action":"openSample"}],"visibleWhen":{"all":[{"field":"video.quality.mode","eq":"crf"},{"field":"video.quality.rate","eq":"crf"}]}}]},"digest":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","policy":{"mode":"shared"}}],"platform":"win-x64","protocol":"0.4","rejected":null}}
+{"jsonrpc":"2.0","id":"panel-2","method":"host/ready","params":{}}
+{"id":"panel-2","jsonrpc":"2.0","result":[{"generation":0,"group":"dotnet:shared","isolation":{"mode":"shared"},"mode":"oneshot","pluginId":"dev.example.quality.dotnet.minimal","state":"idle"}]}
+{"jsonrpc":"2.0","id":"panel-3","method":"plugin/restart","params":{"pluginId":"dev.example.quality.dotnet.minimal"}}
+{"id":"panel-3","jsonrpc":"2.0","result":{"generation":0,"group":"dotnet:shared","isolation":{"mode":"shared"},"mode":"oneshot","pluginId":"dev.example.quality.dotnet.minimal","state":"idle"}}
+{"jsonrpc":"2.0","id":"panel-4","method":"group/restart","params":{"pluginId":"dev.example.quality.dotnet.minimal","confirmMembers":["dev.example.quality.dotnet.minimal"]}}
+{"id":"panel-4","jsonrpc":"2.0","result":[{"generation":0,"group":"dotnet:shared","isolation":{"mode":"shared"},"mode":"oneshot","pluginId":"dev.example.quality.dotnet.minimal","state":"idle"}]}
+{"jsonrpc":"2.0","method":"host/snapshot","params":{"surfaceId":"demo","revision":1,"fields":{"video.quality.mode":"crf","video.quality.rate":"crf","video.quality.value":"28"}}}
+{"jsonrpc":"2.0","id":"panel-5","method":"action/invoke","params":{"pluginId":"dev.example.quality.dotnet.minimal","action":"openSample","surfaceId":"demo","revision":1,"values":{"metric":"vmaf"}}}
+{"jsonrpc":"2.0","method":"session/starting","params":{"generation":1,"pid":4200,"pluginId":"dev.example.quality.dotnet.minimal"}}
+{"jsonrpc":"2.0","method":"session/ended","params":{"generation":1,"pid":4200,"pluginId":"dev.example.quality.dotnet.minimal","reason":"completed"}}
+{"id":"panel-5","jsonrpc":"2.0","result":{"action":"openSample","applied":false,"finalRevision":1,"generation":1,"implementation":"VB.NET","intent":{"args":{"crf":28,"metric":"vmaf"},"kind":"job.review","provider":"ab-av1.sample/1","snapshotId":"s-dev.example.quality.dotnet.minimal:1:1"},"number":1,"pid":4200,"pluginId":"dev.example.quality.dotnet.minimal","revision":1}}
+{"jsonrpc":"2.0","id":"panel-6","method":"host/status","params":{}}
+{"id":"panel-6","jsonrpc":"2.0","result":[{"generation":1,"group":"dotnet:shared","isolation":{"mode":"shared"},"mode":"oneshot","pluginId":"dev.example.quality.dotnet.minimal","state":"idle"}]}
+{"jsonrpc":"2.0","id":"panel-7","method":"host/closed","params":{"surfaceId":"demo"}}
+{"id":"panel-7","jsonrpc":"2.0","result":null}
+{"jsonrpc":"2.0","id":"panel-8","method":"shutdown","params":{}}
+{"id":"panel-8","jsonrpc":"2.0","result":null}
+{"jsonrpc":"2.0","method":"exit","params":{}}

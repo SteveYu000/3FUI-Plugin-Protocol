@@ -16,7 +16,7 @@
 | 应用 → 服务 `host/closed` 通知 | surfaceId | 清除对应快照和待投递的变化。也可发请求，成功为 null。插件不会收到该通知 |
 | 应用 → 服务 `action/invoke` 请求 | pluginId、action、surfaceId、revision、values.metric | 经校验的预览结果与运行信息，见下一节 |
 | 服务 → 应用 `host/parameters/get` 请求 | pluginId、generation、surfaceId、字段名数组 fields | revision 和 fields 字典。应当读取控件当前值 |
-| 服务 → 应用 `host/parameters/set` 请求 | pluginId、generation、surfaceId、expectedRevision、values | 成功后返回 revision。冲突时返回错误，不能覆盖用户输入 |
+| 服务 → 应用 `host/parameters/set` 请求 | pluginId、generation、surfaceId、expectedRevision、values | 变化时先发布实际快照，再返回 revision。冲突时返回错误，不能覆盖用户输入 |
 | 服务 → 应用 `host/ui` 通知 | pluginId、generation、surfaceId、动作 id、properties、可选 expectedRevision | 核对授权及有效版本后刷新本动作的实例 |
 | 服务 → 应用 `session/starting` 通知 | pluginId、generation、pid | 为新实例登记路由。该通知本身不保证握手成功 |
 | 服务 → 应用 `session/ended` 通知 | pluginId、generation、reason，可选 pid | 仅移除对应实例、清除旧覆盖。不要误清新一代会话 |
@@ -83,9 +83,17 @@ python -B tools/check.py --schema --host-session host/01-desktop-write.jsonl --r
 
 两条会话分别记录同一场景。行号用于定位，不能把两个通道的 ID 配成一对。真实程序中 UI 通知数量和先后还会受事件合并影响。
 
+R4 检查器会跟踪会话代际、授权字段、每次打开的面板、各版已观察文本和写入确认。带 ID 的快照或关闭请求收到成功响应后才更新记录。拒绝旧快照的错误可合法出现在完整会话中。仅凭一条 `applied` 标记不能通过检查，必须有匹配的写入确认。同值写入允许沿用版本。
+
+[写入途中关闭](../host/02-close-during-write.jsonl)时，桌面可能已经修改了控件。检查器允许保留迟到的确认作为历史记录，但不让它重建状态。[按次退出](../host/03-restart-oneshot.jsonl)时，`session/ended(reason="completed")` 可以早于该动作的桌面回复。已经发出的带版本按钮通知也可能晚于下一版快照到达，桌面按当前版本决定是否显示。离线检查不能证明插件内部的写入来自哪条线程。
+
 ## 同一次点击，两条连接上的数据不同
 
 桌面端先把当前面板快照发给服务。一个 surfaceId 最多保留一个最新版本，当前服务最多保留 128 个面板。关闭面板必须发 host/closed。重复发布同版本同值可接受，旧版本或同版本不同值会被拒绝。VB 版为每个面板分配标识，GPUI 示例使用 `gpui.main`。实现新宿主时避免复用已关闭面板的标识。
+
+R4 只允许 `host/snapshot` 建立面板。关闭后，已经排队的变化、原面板的在途回调和预览均不能用来重建它。即使桌面后来复用同一标识和版本，服务也会区分前后两次打开。服务收到点击时就记下本次打开的面板。排队期间若关闭重开，原点击直接返回 `-32009`，不会派发给新面板。面板生命周期标识仅在服务内部使用。插件通道仍然没有关闭通知。
+
+两种面板状态消息按接收顺序处理。即使 32 个普通调用名额都被占用，关闭与快照仍生效。带 ID 的无效更新会返回错误，原有状态不动。通知仍没有成功或失败答复。桌面须继续处理回调和迟到消息。
 
 ```json
 {"jsonrpc":"2.0","method":"host/snapshot","params":{"surfaceId":"A","revision":1,"fields":{"video.quality.mode":"crf","video.quality.rate":"crf","video.quality.value":"28"}}}
@@ -114,7 +122,7 @@ python -B tools/check.py --schema --host-session host/01-desktop-write.jsonl --r
 }
 ```
 
-- revision 来自点击时的快照，finalRevision 是服务接受动作结果时的面板版本。显示前仍要和当前控件版本比较。
+- revision 来自点击时的快照，finalRevision 是服务接受动作结果时的面板版本。显示前仍要和当前控件版本及本次动作绑定的选项比较。下拉框的指标变化不会递增质量字段的 revision。即使 `applied=true`，从 XPSNR 切到了 VMAF 也要丢弃旧预览。已提交的质量值照常保留。
 - `applied` 只表示服务记录到该实例最近一次确认的写入，其面板与版本匹配最终快照。服务在发出动作前清空记录，随后依据面板和写后版本判定。它没有把写入绑定到 invocationId，因此并发的后台写入也可能算进去。同值写入也可以为 true。不能用它证明用户触发了该写入或文本已变化。
 - 返回错误时可能根本没有 applied 字段。若写入已确认，后续动作失败不会回滚。宿主应把“输入框是否已改变”和“预览是否成功”分开提示。
 - 调用号 number 是实例内的动作序号。不能用它替代 generation、snapshotId 或 UI 状态版本。
@@ -123,7 +131,7 @@ python -B tools/check.py --schema --host-session host/01-desktop-write.jsonl --r
 
 1. 用实际连接绑定插件身份。校验 pluginId、generation、surfaceId、动作或字段授权以及控件是否仍存活。
 2. 先读控件最新值。仅允许 CRF 模式下对已获授权的质量值执行写入。版本不匹配就拒绝。
-3. 在同一次 UI 调度中比较和修改，再次读取实际控件。变化时更新本地 revision，发布带 `origin=pluginId` 的新快照，再返回写入确认。服务不会把本次变更回送给来源插件。面板重新加载时不得倒退版本。
+3. 在同一次 UI 调度中比较和修改，再次读取实际控件。变化时更新本地 revision，发布带 `origin=pluginId` 的新快照，再返回写入确认。服务不会把本次变更回送给来源插件。面板重新加载时不得倒退版本。R4 检查写后版本、实际数值、CRF 上下文和已提供的来源。仅有成功回包、却没有对应的已发布版本时，服务拒绝确认。
 4. 取消挂载后解除事件订阅，忽略迟到的 UI 更新与预览。服务断连时清除无效会话，禁用无法执行的动作并给出原因。
 
 ### 回调错误和部分成功
@@ -147,6 +155,8 @@ python -B tools/check.py --schema --host-session host/01-desktop-write.jsonl --r
 | 方向不受支持 | 两边按声明顺序选择第一个受支持的方向，无可用方向就跳过 | fallback 只表达方向偏好 |
 | 支持右侧但空间不足 | VB 按可用宽度和行高换行，同方向后续项跟随移到下方。GPUI 按原生 flex 容器布局 | 不承诺跨宿主相同换行点、像素宽度或固定坐标 |
 | 同动作挂载多处 | 更新在当前面板、本插件内按动作 ID 生效 | 独立状态必须用不同动作 ID。设置页的同一字段与参数行联动 |
+
+**位置身份**　R4 的 WinForms 适配器把两个 ID 的 UTF-8 字节分别转为大写十六进制，再用点号连接。Ext 对注册标识忽略大小写，转换后仍能区分 `Foo` 和 `foo`，也不会混淆 ID 中的点号。某一插件的控件注册抛出异常时，适配器撤销它已完成的注册并继续处理下一个插件。这个内部标识不进入消息或用户选项。等 order 时的实际显示次序可能与旧适配器不同，明确的优先顺序仍用 order。
 
 **候选统一规则**　四个方向均按靠近锚点优先，左右竞争同一宽度预算。分隔、溢出、动态文案与折行规则见 [第 7 章](07-decisions.md)。现有两个窗口仍使用上表中的本地实现。
 
@@ -183,4 +193,4 @@ python -B tools/check.py --schema --host-session host/01-desktop-write.jsonl --r
 
 内容 digest 不等于 ZIP 文件哈希。将常规文件按相对路径升序排列，路径以 / 分隔。对每个文件依次拼接路径的 UTF-8 字节、单个零字节、文件 SHA-256 的小写十六进制文本和 LF。最后计算拼接字节的 SHA-256，输出小写十六进制。该摘要用于核对内容，不能证明发布者身份。
 
-现有官方及 Ext 的 `*.3fui.dll` 仍走 VB 版原加载器。旧 0.3 独立样本由试验服务按单次会话兼容，不允许主动调用 0.4 宿主 API。R3 的完整清单与插件会话检查面向 0.4。桌面通道对 0.3 清单只检查外层视图。
+现有官方及 Ext 的 `*.3fui.dll` 仍走 VB 版原加载器。旧 0.3 独立样本由试验服务按单次会话兼容，不允许主动调用 0.4 宿主 API。R4 的完整清单与插件会话检查面向 0.4。桌面通道对 0.3 清单只检查外层视图，并继续核对请求配对和原始预览。

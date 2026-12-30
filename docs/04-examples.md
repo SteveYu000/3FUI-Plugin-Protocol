@@ -26,11 +26,11 @@ python -B tools/replay.py live "$bin/live.exe"
 python -B tools/replay.py write "$bin/write.exe"
 ```
 
-默认检查仅用 Python 标准库，覆盖常见清单错误、会话交互和 44 个故意构造的反例。输出中的 `PASS reject` 表示工具按预期拒绝了特定错误，最后一行 `PASS` 表示检查通过。若需要完整的 JSON Schema 验证，可在虚拟环境安装 `jsonschema` 4.x，再运行 `python -B tools/check.py --schema`。这会先检查五份结构文件自身，再叠加逐方法回包核验和另外 10 个反例，共 54 个。默认检查不能替代完整结构校验，二者都不代替宿主授权或实际渲染。
+默认检查仅用 Python 标准库，覆盖常见清单错误、会话交互和 67 个故意构造的反例。输出中的 `PASS reject` 表示工具按预期拒绝了特定错误，最后一行 `PASS` 表示检查通过。若需要完整的 JSON Schema 验证，可在虚拟环境安装 `jsonschema` 4.x，再运行 `python -B tools/check.py --schema`。这会先检查五份结构文件自身，再叠加逐方法回包核验和另外 10 个反例，共 77 个。默认检查不能替代完整结构校验，二者都不代替宿主授权或实际渲染。
 
 只检查自己的清单时给出文件路径，例如 `python -B tools/check.py --schema my-plugin/plugin.json`。要对照某个实际宿主的位置，可以追加 `--catalog PATH/portable/available.json`。WARN 提示方向回退或位置跳过，FAIL 会给出字段路径。0.4 原有 hub 的错误文字不会因本包更新而改变。
 
-## 八个插件会话和一个桌面会话
+## 八个插件会话和四个桌面会话
 
 每个 JSONL 文件都按一行一帧存放，方向不写入消息体。[索引](../cases/index.json) 给出逐行的 roles，其中 H 代表宿主发出，P 代表插件发出。回放工具把示例的插件端请求 ID 映射到实际编号，允许实现名称、PID 和错误文案不同。示例编号不是固定常量。
 
@@ -47,7 +47,16 @@ python -B tools/replay.py write "$bin/write.exe"
 
 只回放一个用例时把第一个参数改为用例名，例如 `python -B tools/replay.py 05-refused "$bin/write.exe"`。01、02 和 03 分别是最小、常驻、回填的顺利路径。04 至 06 用于复查冲突与边界。07、08 是模拟的提前停止次序。回放工具会比较本示例的交互顺序与按钮文字。其他实现可以有不同的合法时序，改变行为时请同时调整用例。
 
-另有一份[真实桌面通道示例](../host/01-desktop-write.jsonl)，用的是独立的 D/S 方向表。它记录内存面板和真实服务的往返。与第 03 组按处理步骤对照，**两侧行号和请求 ID 不通用**。检查命令在 [第 5 章](05-host.md)。
+桌面通道使用独立的 [D/S 方向表](../host/index.json)，记录内存面板和真实服务的往返。**两侧行号和请求 ID 不通用**。检查命令在 [第 5 章](05-host.md)。
+
+| 桌面会话 | 帧数 | 要核对的结果 |
+|---|---:|---|
+| [01 正常回填](../host/01-desktop-write.jsonl) | 29 | 第 13 行先发布新快照，第 16 行按原点击预览 |
+| [02 写入期间关闭](../host/02-close-during-write.jsonl) | 21 | 第 15 行关闭已确认，第 16 行迟到的写入确认不能恢复面板，第 17 行返回过期 |
+| [03 按次模块重启](../host/03-restart-oneshot.jsonl) | 20 | 第 6、8 行均为空闲。第 12 行先正常退出，第 13 行仍能交付本次预览 |
+| [04 拒绝旧快照](../host/04-stale-snapshot.jsonl) | 22 | 第 9 行拒绝第 1 版，第 16 行仍成功预览第 2 版的 27 |
+
+[服务联调工具](../tools/verify_service.py)用全新的临时存储运行已核对的示例。它会实际启动程序，与默认的只读检查分开。构建与用法见[参考实现](../reference/README.md)。
 
 ## 怎么检查自己的插件
 

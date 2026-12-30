@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "3FUI 0.4 R3 · 插件清单",
+  "title": "3FUI 0.4 R4 · 插件清单",
   "description": "本版覆盖 0.4 样本预览服务。结构、提供者必需输入与可静态检查的授权在此定义。跨引用、系统路径、目标可用性请再运行 tools/check.py。",
   "type": "object",
   "properties": {

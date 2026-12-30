@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "3FUI 0.4 R3 · 插件通道消息",
+  "title": "3FUI 0.4 R4 · 插件通道消息",
   "description": "每个请求/通知按 method 定位。成功回包须按原请求 ID 对应的方法查 x-methods.result。失败回包统一使用 failure。额外数值和长度约束，以及会话状态由 tools/check.py 检查。",
   "x-methods": {
     "initialize": {

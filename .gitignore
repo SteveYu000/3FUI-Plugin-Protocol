@@ -7,6 +7,10 @@
 /examples/rust/target/
 /examples/vbnet/bin/
 /examples/vbnet/obj/
+/reference/**/bin/
+/reference/**/obj/
+/reference/broker/portable
+/reference/broker/*.exe
 __pycache__/
 *.py[cod]
 .venv/

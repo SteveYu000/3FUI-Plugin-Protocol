@@ -74,6 +74,12 @@ def remember(snapshots, panel, rev, fields, at):
     need(revision(rev) and rev >= previous, at + ".revision", "面板版本无效或倒退")
     if rev > previous:
         known = {}
+    observe_fields(known, fields, at)
+    snapshots[panel] = (rev, known)
+
+
+def observe_fields(known, fields, at):
+    """两条通道共用同一版本的文本一致性和 UTF-8 字节上限。"""
     need(isinstance(fields, dict), at + ".fields", "应为字段字典")
     for key, value in fields.items():
         path = at + ".fields." + key
@@ -84,7 +90,6 @@ def remember(snapshots, panel, rev, fields, at):
         )
         need(key not in known or known[key] == value, path, "同一版本对应了不同的字段值")
         known[key] = value
-    snapshots[panel] = (rev, known)
 
 
 def session(rows, roles, manifest, schema=None):
@@ -115,6 +120,8 @@ def session(rows, roles, manifest, schema=None):
 
     subscribed = False
     active = None
+    invocations = set()
+    snapshot_ids = set()
     actions = {a["id"]: a for a in manifest["actions"]}
     fields = {f["id"]: f for f in manifest["fields"]}
     permissions = manifest["permissions"]
@@ -148,7 +155,7 @@ def session(rows, roles, manifest, schema=None):
             if id_ is not None:
                 key = (sender, id_)
                 need(key not in pending, at, "同一方向的请求 ID 尚未完成")
-                pending[key] = (method, p)
+                pending[key] = (method, p, snapshots.get(p.get("surfaceId")))
             if sender == "P":
                 need("pluginId" not in p, at, "不能指定自己的 pluginId")
             if method == "initialize":
@@ -157,7 +164,9 @@ def session(rows, roles, manifest, schema=None):
                     at,
                     "握手身份或版本不符",
                 )
-                need(set(manifest["requires"]) <= set(p["capabilities"]), at, "清单需要的能力未满足")
+                need(
+                    set(manifest["requires"]) <= set(p["capabilities"]), at, "清单需要的能力未满足"
+                )
                 grants = p["grants"]
                 need(
                     isinstance(grants, dict) and {"readFields", "reviewJobs"} <= set(grants),
@@ -169,14 +178,22 @@ def session(rows, roles, manifest, schema=None):
                 status = "starting"
             elif method in ("events/subscribe", "events/unsubscribe"):
                 need(status in ("starting", "ready"), at, "不能在此阶段订阅")
-                need(subset(p["events"], grants.get("events", []), at + ".events"), at, "事件不能为空")
+                need(
+                    subset(p["events"], grants.get("events", []), at + ".events"),
+                    at,
+                    "事件不能为空",
+                )
             elif method == "shutdown":
                 need(status in ("ready", "starting"), at, "重复或过早停止")
                 status = "stopping"
             elif method == "exit":
                 need(status == "stopped", at, "需要先收到 shutdown 的 null 确认")
                 # 停止时放弃未返回的插件反向调用。所有宿主请求仍须结束。
-                need(not any(origin == "H" for origin, _ in pending), at, "停止时仍有未回复的宿主请求")
+                need(
+                    not any(origin == "H" for origin, _ in pending),
+                    at,
+                    "停止时仍有未回复的宿主请求",
+                )
                 pending.clear()
                 status = "closed"
             else:
@@ -198,7 +215,11 @@ def session(rows, roles, manifest, schema=None):
                     if method == EVENT:
                         need(subscribed, at, "先订阅再投递事件")
                     else:
-                        need(active is None and p["action"] in actions, at, "动作重入或未在清单中声明")
+                        need(
+                            active is None and p["action"] in actions,
+                            at,
+                            "动作重入或未在清单中声明",
+                        )
                         need(JOB in grants["reviewJobs"], at, "未授权样本服务")
                         need(
                             p["fields"][MODE] == "crf"
@@ -214,6 +235,17 @@ def session(rows, roles, manifest, schema=None):
                             at + ".values.metric",
                             "使用动作参数名 metric 和选项 ID",
                         )
+                        for field, used in (
+                            ("invocationId", invocations),
+                            ("snapshotId", snapshot_ids),
+                        ):
+                            token = p.get(field)
+                            need(
+                                isinstance(token, str) and token and token not in used,
+                                at + "." + field,
+                                "同一实例内的点击标识必须非空且唯一",
+                            )
+                            used.add(token)
                         active = id_
                 elif method == "parameters/get":
                     need(
@@ -234,7 +266,9 @@ def session(rows, roles, manifest, schema=None):
                         "未授权质量写入",
                     )
                     need(
-                        isinstance(raw, str) and re.fullmatch(DECIMAL, raw) and 0 <= float(raw) <= 63,
+                        isinstance(raw, str)
+                        and re.fullmatch(DECIMAL, raw)
+                        and 0 <= float(raw) <= 63,
                         at + ".values",
                         "写值必须为 0 到 63 的十进制字符串",
                     )
@@ -242,10 +276,14 @@ def session(rows, roles, manifest, schema=None):
                 elif method == "ui/update":
                     need(p["id"] in grants.get("updateActions", []), at + ".id", "未授权修改此动作")
                     props = p["properties"]
-                    need(props and set(props) <= {"text", "enabled"}, at, "只能更新 text 和 enabled")
+                    need(
+                        props and set(props) <= {"text", "enabled"}, at, "只能更新 text 和 enabled"
+                    )
                     if "enabled" in props:
                         need(
-                            isinstance(props["enabled"], bool), at + ".properties.enabled", "需要布尔值"
+                            isinstance(props["enabled"], bool),
+                            at + ".properties.enabled",
+                            "需要布尔值",
                         )
                     if "text" in props:
                         need(
@@ -258,7 +296,7 @@ def session(rows, roles, manifest, schema=None):
         else:
             key = ("P" if sender == "H" else "H", id_)
             need(key in pending, at, "找不到反方向的原请求")
-            method, p = pending.pop(key)
+            method, p, original = pending.pop(key)
             if method in ("initialize", "action/invoke") and status == "stopping":
                 need("error" in f, at, "停止时须以错误结束在途宿主请求")
             if method == "action/invoke":
@@ -268,7 +306,8 @@ def session(rows, roles, manifest, schema=None):
                 if schema:
                     schema("plugin", f, at, "failure")
                 need(
-                    type(f["error"].get("code")) is int and isinstance(f["error"].get("message"), str),
+                    type(f["error"].get("code")) is int
+                    and isinstance(f["error"].get("message"), str),
                     at,
                     "缺少错误码或文本",
                 )
@@ -299,7 +338,17 @@ def session(rows, roles, manifest, schema=None):
                     need(set(result["fields"]) == set(p["fields"]), at, "示例回读字段不匹配")
                     observe(panel, rev, result["fields"], at + ".result")
                 else:
-                    need(revision(rev) and rev >= p["expectedRevision"], at, "写入确认的版本倒退")
+                    expected = p["expectedRevision"]
+                    need(revision(rev) and rev >= expected, at, "写入确认的版本倒退")
+                    if original is not None:
+                        known_rev, before = original
+                        need(expected >= known_rev, at, "过期的 expectedRevision 不能写入成功")
+                        if expected == known_rev:
+                            need(
+                                all(before.get(k, "crf") == "crf" for k in (MODE, RATE)),
+                                at,
+                                "只能在 CRF 模式下写入",
+                            )
                     previous, known = snapshots.get(panel, (0, {}))
                     raw = p["values"][Q]
                     if rev == p["expectedRevision"] == previous and Q in known:

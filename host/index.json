@@ -3,5 +3,20 @@
     "summary": "桌面到服务的完整回填。PID 与安装摘要为示意值。D 为桌面发出，S 为服务发出。",
     "roles": "DSDSSDDSSSDSDDSSDSSDSSDSDDSSD",
     "frames": 29
+  },
+  "02-close-during-write": {
+    "summary": "写入已发生，桌面先确认关闭面板再答复写入。过期预览被拒绝，面板保持关闭。",
+    "roles": "DSDSSDDSSSDSDDSDSDSSD",
+    "frames": 21
+  },
+  "03-restart-oneshot": {
+    "summary": "共享 CLR 的按次插件。单独及整组重启均保持空闲，点击后启动，完成退出后再交付结果。",
+    "roles": "DSDSDSDSDDSSSDSDSDSD",
+    "frames": 20
+  },
+  "04-stale-snapshot": {
+    "summary": "拒绝带 ID 的旧版快照。原先的新版仍可预览，关闭请求成功后才清除面板。",
+    "roles": "DSDSSDSDSDSSSDSSDSDSSD",
+    "frames": 22
   }
 }

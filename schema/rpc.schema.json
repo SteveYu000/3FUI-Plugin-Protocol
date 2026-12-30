@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "3FUI 0.4 R3 · 通用 JSON-RPC 外壳",
+  "title": "3FUI 0.4 R4 · 通用 JSON-RPC 外壳",
   "description": "一行一个对象。结构检查外壳，工具补充字节限制。插件通道见 plugin.schema.json，桌面通道见 host.schema.json。",
   "oneOf": [
     {

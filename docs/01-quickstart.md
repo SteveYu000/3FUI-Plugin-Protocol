@@ -64,17 +64,17 @@ python3 -B tools/pack.py examples/manifests/minimal.json out/minimal-linux.3fuip
 
 ## 5. 可选的真实服务联调
 
-只验证消息时，完成第 2 步就够了。需要联调时，请向提供审阅材料的人索取对应平台的 **0.4 试验包**。这里的 hub 是独立的协议服务，负责核对授权、启动插件和转发消息。正式版 3FUI 原有的 DLL 插件目录无法直接使用这些安装包。
+只验证消息时，完成第 2 步就够了。联调进程插件可按[参考实现](../reference/README.md)构建 R4 hub，或者使用已更新到 R4 的 **0.4 试验包**。早期试验包里的服务仍是修正前的版本。这里的 hub 是独立的协议服务，负责核对授权、启动插件和转发消息。正式版 3FUI 原有的 DLL 插件目录无法直接使用这些安装包。
 
 | 配套文件 | 解压后的入口 | 用途 |
 |---|---|---|
-| `3FUI-0.4-windows-x64.zip` | `tools/hub.exe` | Windows 命令行、VB 与 GPUI 两套试验窗口 |
-| `3FUI-0.4-linux-x64.tar.gz` | `./hub` | Linux 命令行联调 |
+| `3FUI-0.4-r4-windows-x64.zip` | `tools/hub.exe` | Windows 命令行、VB 与 GPUI 两套试验窗口 |
+| `3FUI-0.4-r4-linux-x64.tar.gz` | `./hub` | Linux 命令行联调 |
 
 下例使用 Windows 试验包，在当前目录下新建一份专用存储。将 `$kit` 换成实际解压目录，注意应以包含 tools 的那一级为准。
 
 ```powershell
-$kit = 'D:\Lab\3FUI-0.4-windows-x64'
+$kit = 'D:\Lab\3FUI-0.4-r4-windows-x64'
 $hub = Join-Path $kit 'tools\hub.exe'
 $store = Join-Path $PWD 'out\store-mini'
 $file = Join-Path $PWD 'out\minimal.3fuipkg'

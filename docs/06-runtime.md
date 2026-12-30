@@ -40,7 +40,7 @@ python -B tools/pack.py examples/manifests/dotnet.json out/dotnet.3fuipkg --modu
 Java 示例使用 JDK 17 或以上版本和 Gson 2.13.2。编译时可直接引用配套 Windows 试验包中的 Gson。JAVA_HOME 必须指向 JDK 安装根目录，运行时也要让启动 3FUI 的进程继承此变量。
 
 ```powershell
-$kit = 'D:\Lab\3FUI-0.4-windows-x64'
+$kit = 'D:\Lab\3FUI-0.4-r4-windows-x64'
 $gson = Join-Path $kit 'tools\jvm\gson.jar'
 New-Item -ItemType Directory -Force out/java | Out-Null
 & "$env:JAVA_HOME\bin\javac.exe" --release 17 -encoding UTF-8 -cp $gson -d out/java examples/java/Worker.java
@@ -82,7 +82,7 @@ python -B tools/pack.py examples/manifests/java.json out/java.3fuipkg --module o
 1. 先核对 confirmMembers，再按插件 ID 顺序取得所有目标的操作锁。已有动作可能让它等待。该过程没有锁定用户看到的 PID、任务或成员代际，弹窗期间开始的新工作可能已经改变情况。
 2. 对每个仍有实例的健康成员先发 `shutdown(reason="group-restart")`。等各自的宽限期，成功后发 exit 并卸载。已隔离成员不能合作停止。宽限期按成员分别计算。
 3. 如果共享进程仍存在，服务会强制结束该进程并等待退出。若仍无法退出，报告失败。没有其他路由的正常运行器本来就可能自行退出。
-4. 对停止前仍有实例的成员以及请求所指定的目标，重置暂停与失败记录，重新启动并握手。成功结果只列重建的成员。中途某个成员启动失败会返回错误，之前的重建不会回滚，须重新查询 host/status。
+4. 对停止前仍有实例的成员以及请求所指定的目标，重置暂停与失败记录。R4 仅重新启动非 `oneshot` 成员。成功结果列出处理过的成员，包括恢复到 `idle` 的按次目标。中途某个成员启动失败会返回错误，之前的重建不会回滚，须重新查询 host/status。
 
 | 操作前 | 成功后 |
 |---|---|
@@ -90,7 +90,8 @@ python -B tools/pack.py examples/manifests/java.json out/java.3fuipkg --module o
 | 在线的 persistent B、已经唤醒的 lazy E | 两者都重建，调用计数从 0 开始，lazy 重新计时 |
 | 尚未唤醒的 lazy C | 仍是 idle |
 | 用户手动停止的 D | 仍是 paused |
-| 被选为此次 group/restart 的目标 | 即使原先没有实例，也会被尝试启动。上两行是**非目标成员**的行为 |
+| 被选为此次 group/restart 的按次目标 | 回到 idle，不启动进程、不分配新代际。下次有效点击才启动，见[按次重启会话](../host/03-restart-oneshot.jsonl) |
+| 被选为此次 group/restart 的其他目标 | 即使原先没有实例，也会被尝试启动。未唤醒、已暂停行描述的是非目标成员 |
 | 其他无实例成员，包括暂时 blocked 的成员 | 维持原状态，不因声明了 persistent 就必定拉起 |
 
 **进程只剩隔离模块时**　隔离模块仍占路由，空运行器退出逻辑不会自动生效。本轮在 CLR 和 JVM 都观察到 B 停止后，A 仍处于隔离态且保留原 PID。未实现按“健康成员为零”自动回收。0.4 可以对受影响组明确确认后恢复，或在退出宿主时完成回收。不能把 session/ended 当成内存已释放的证据。
@@ -98,6 +99,8 @@ python -B tools/pack.py examples/manifests/java.json out/java.3fuipkg --module o
 **确认窗口仍有竞态**　当前应用可以在确认后再次取状态，发现变化则中止。但读状态和执行命令之间还有时间差。与运行器实例绑定的确认、拒绝过期请求和无人受影响时的回收策略见 [第 7 章](07-decisions.md)。
 
 宿主整体退出时仍要清理其拥有的运行器。共享进程的致命崩溃、进程级退出或严重内存问题可能影响同组全部插件。希望随时强制结束单个插件的场景应选择 dedicated。
+
+早期 0.4 服务在整组重启时会立即拉起按次目标。R4 将它与单独 start 和 restart 的行为统一。完整的 confirmMembers 仍按登记成员核对，只有[第 7 章](07-decisions.md)讨论新的确认计划。
 
 ## 独立程序如何收尾
 

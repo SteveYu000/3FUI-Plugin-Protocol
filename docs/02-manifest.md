@@ -28,7 +28,7 @@
 |---|---|
 | `id` | 最长 80 字符的小写插件标识，如 `dev.example.quality.rust.minimal`。更换语言时沿用 ID 会替换同一个插件 |
 | `name`、`version` | 非空名称、最长 64 字符的版本。建议 `1.0.0`。三个数字段和一个可选的 `-` 或 `+` 后缀。版本不能以点结束，`1.0.0-rc.` 无效 |
-| `protocols` | 无重复字符串数组，包含 `"0.4"`。文档修订号 R3 不进入该字段 |
+| `protocols` | 无重复字符串数组，包含 `"0.4"`。文档修订号 R4 不进入该字段 |
 | `entry` | 进程或模块的入口，见下文 |
 | `requires` | 必需能力名数组。内容来自 [能力目录](../protocol/catalog.json)。可为空数组，不能代替动作的 needs |
 | `permissions` | 必须含 readFields、reviewJobs 两个数组。未使用时填空数组。其余权限可省略 |
@@ -36,7 +36,7 @@
 | `actions` | 动作数组。每项含 id、label、needs、provider、inputs |
 | `placements` | 最多 32 组。每组含 id、target、position、content。单组 1 到 4 个成员，每项只写一个 field 或 action，不能重复引用 |
 
-字段、选项、动作和位置的本地 ID 使用 `^[A-Za-z][A-Za-z0-9_.-]{0,79}$`。同类 ID 在各自范围内唯一。插件 ID 有独立规则，见 [清单结构](../schema/manifest.schema.json)。数组引用按大小写精确匹配。
+字段、选项、动作和位置的本地 ID 使用 `^[A-Za-z][A-Za-z0-9_.-]{0,79}$`。同类 ID 在各自范围内唯一，区分大小写。位置身份由插件 ID 和位置 ID 两项共同确定。`org.a` 的 `b.x` 与 `org.a.b` 的 `x` 是两个位置，同一插件的 `Foo` 和 `foo` 也可并存。插件 ID 有独立规则，见 [清单结构](../schema/manifest.schema.json)。数组引用按大小写精确匹配。
 
 ## 预览提供者的必需条件
 

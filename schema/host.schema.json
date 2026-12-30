@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "3FUI 0.4 R3 · 桌面与服务之间的消息",
+  "title": "3FUI 0.4 R4 · 桌面与服务之间的消息",
   "description": "desktop 表示桌面程序，hub 表示协议服务。按原请求 ID 查 x-methods 选择成功结构。失败用 failure。此处只定义 0.4，候选能力未纳入。",
   "x-methods": {
     "initialize": {
